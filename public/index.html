@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat App</title>
+</head>
+<body>
+    <h1>Live Users Count :- <h2 id="usersCount">0</h2></h1>
+
+    <div id="message-box">
+
+    </div>
+
+    <div id="chat-box">
+        <p id="usertyping"></p>
+        <input onfocus="startTyping()" onblur="stopTyping()" type="text" id="message">
+        <button onclick="sendMessage()">Send Message</button>
+    </div>
+
+    <div id="login-box">
+        <input type="text" id="username">
+        <button onclick="joinChat()">Join Chat</button>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+
+        const socket=io();
+
+        document.getElementById('chat-box').style.display='none';
+        document.getElementById('message-box').style.display='none';
+
+        function joinChat(){
+            const username=document.getElementById('username').value;
+            socket.emit('new-user-joined',username);
+            document.getElementById('username').value="";
+            document.getElementById('login-box').style.display='none';
+            document.getElementById('chat-box').style.display='block';
+            document.getElementById('message-box').style.display='block';
+        }
+
+        socket.on('users-count',(count)=>{
+            document.getElementById('usersCount').innerText=count;
+        })
+
+        function sendMessage(){
+            const message=document.getElementById('message').value;
+            socket.emit('send-message',message);
+            document.getElementById('message').value="";
+        }
+
+        socket.on('receive-message',(data)=>{
+            const p=document.createElement('p');
+            p.innerText=`${data.username}: ${data.message}`;
+            document.getElementById('message-box').appendChild(p);
+        })
+
+        function startTyping(){
+            socket.emit('start-typing');
+        }
+
+        socket.on('user-typing',(username)=>{
+            if(username!==null || username!=="" || username!==undefined){
+                document.getElementById('usertyping').innerText=`${username} is typing...`;
+            }
+        })
+
+        function stopTyping(){
+            socket.emit('stop-typing');
+        }
+
+        socket.on('stop-typing',()=>{
+            document.getElementById('usertyping').innerText="";
+        })
+
+    </script>
+</body>
+</html>
